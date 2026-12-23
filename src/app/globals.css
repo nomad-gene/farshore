@@ -70,7 +70,7 @@ body {
 .glow { animation: glow 2s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .enter, .unfold, .glow, .bob, .drift-away, .waves { animation: none !important; }
+  .enter, .unfold, .glow, .bob, .drift-away { animation: none !important; }
 }
 
 @keyframes drift {
@@ -84,12 +84,3 @@ body {
   50%      { transform: translateY(-6px) rotate(4deg); }
 }
 .bob { animation: bob 3.4s ease-in-out infinite; }
-
-@keyframes wave {
-  from { background-position-x: 0; }
-  to   { background-position-x: 600px; }
-}
-.waves {
-  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='40' viewBox='0 0 600 40'><path d='M0 20 Q75 0 150 20 T300 20 T450 20 T600 20 V40 H0Z' fill='%2312304f' fill-opacity='0.7'/></svg>") repeat-x;
-  animation: wave 14s linear infinite;
-}

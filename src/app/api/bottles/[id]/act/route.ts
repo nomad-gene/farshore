@@ -41,9 +41,10 @@ export const POST = handle(async (req, ctx: { params: Promise<{ id: string }> })
   const result = await tx(async (db) => {
     const { rows } = await db.query<{ hop_count: number }>(
       `select hop_count from bottles
-        where id = $1 and status = 'held' and held_by = $2
+        where id = $1 and status = 'held' and held_by = $2 and not hidden
+          and held_at > now() - make_interval(secs => $3)
         for update`,
-      [id, sailor.hash],
+      [id, sailor.hash, RULES.holdTimeoutSec],
     );
     if (!rows[0]) throw new HttpError(409, "not_holding", "This bottle has already drifted back to sea.");
 

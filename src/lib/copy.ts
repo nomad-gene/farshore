@@ -1,24 +1,24 @@
-// All UI copy in one place, so another language can be added later by swapping this object.
+// Shared navigation and letter copy.
 export const copy = {
-  brand: "Farshore",
-  tagline: "Messages in bottles",
   myShore: "My shore",
 
-  nav: { sea: "Sea", write: "Write", beach: "Beach", mine: "My bottles" },
+  nav: {
+    sail: "Sail", write: "Write", globe: "Globe", mine: "My bottles",
+    passport: "My passport", live: "Live mail", help: "How to play", challenge: "Practice bottle",
+  },
 
   sea: {
-    title: ["Put what's on your mind in a bottle,", "and let the sea carry it far."],
-    lead: "A stranger on the other side of the world picks it up, reads it, and writes back or throws it on. No name, no sign-up.",
+    lead: "These routes show where letters have been picked up in the last 24 hours. A bottle can reach up to five readers. Each can reply or pass it on.",
     drifting: (n: number | string) => [`${n}`, n === 1 ? " bottle is drifting right now" : " bottles are drifting right now"] as const,
     loadingGlobe: "Loading the sea…",
     dragHint: "Drag to spin the globe",
     write: "Write a letter",
-    beach: "Walk the beach",
+    beach: "Back to sea",
   },
 
   write: {
     placeholder: "Something you've been carrying, or something you want to say to a stranger far away…",
-    hint: "Leave out names, phone numbers and social handles. Every letter is checked by AI before it goes to sea.",
+    hint: "Leave out names, phone numbers and social handles. Your message may be reviewed by AI before it goes to sea.",
     shortcut: "⌘ + Enter to send",
     send: "Send it to sea",
     sending: "Sealing the bottle…",
@@ -36,12 +36,8 @@ export const copy = {
   },
 
   beach: {
-    idle: (city: string) => `Take a walk on the ${city} shore?`,
     looking: "The waves are bringing something in…",
     empty: "No bottles have washed up right now.",
-    emptyHint: "Come back in a little while, or send a bottle of your own first.",
-    farFirst: "Bottles from the farthest shores arrive first.",
-    pickUp: "Pick up a bottle",
     left: (n: number) => `${n} pickup${n === 1 ? "" : "s"} left today`,
     meta: (city: string, ago: string, n: number) => `From ${city} · sent ${ago} · reader #${n}`,
     trailTitle: "Left by earlier readers",
@@ -80,7 +76,7 @@ export const copy = {
     },
     sentFrom: (city: string) => `${city} (sent)`,
     from: (city: string | null) => `From someone in ${city ?? "somewhere"}`,
-    keeper: "🗼 The lighthouse keeper · written by AI",
+    keeper: "Lighthouse keeper · automatic reply",
     report: "Report",
     reportConfirm: "Report and hide this reply?",
   },

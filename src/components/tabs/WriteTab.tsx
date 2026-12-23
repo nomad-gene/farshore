@@ -14,6 +14,12 @@ export function WriteTab({ inKorea, onDone }: { inKorea: boolean; onDone: () => 
   const [care, setCare] = useState(false);
   const [sent, setSent] = useState(false);
 
+  useEffect(() => {
+    if (!sent) return;
+    const timer = setTimeout(onDone, 2600);
+    return () => clearTimeout(timer);
+  }, [sent, onDone]);
+
   async function send(careAcknowledged = false) {
     if (!body.trim() || busy) return;
     setBusy(true);
@@ -26,7 +32,6 @@ export function WriteTab({ inKorea, onDone }: { inKorea: boolean; onDone: () => 
       }
       setCare(false);
       setSent(true);
-      setTimeout(onDone, 2600);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -38,7 +43,7 @@ export function WriteTab({ inKorea, onDone }: { inKorea: boolean; onDone: () => 
     return (
       <section className="grid place-items-center py-24 text-center">
         <div className="drift-away text-6xl" aria-hidden>
-          🍾
+          <span className="glass block h-16 w-16" />
         </div>
         <p className="enter mt-6 font-letter text-xl">{copy.write.sentTitle}</p>
         <p className="enter mt-2 max-w-xs text-sm text-foam/60">{copy.write.sentBody}</p>
@@ -48,6 +53,7 @@ export function WriteTab({ inKorea, onDone }: { inKorea: boolean; onDone: () => 
 
   return (
     <section>
+      <h2 className="panel-title">Write a letter</h2>
       <div className="paper rounded-2xl p-5 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(245,197,107,0.6),0_20px_60px_-20px_rgba(0,0,0,0.6)]">
         <textarea
           autoFocus
@@ -87,7 +93,11 @@ function CareSheet({
   onClose: () => void;
 }) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      onClose();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);

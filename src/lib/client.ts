@@ -44,7 +44,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   return data as T;
 }
 
-export type City = { tz: string; ko: string; en: string; country: string; lat: number; lng: number };
+export type Pickup = { bottle: FoundBottle | null; available: boolean; pickupsLeft: number };
 
 export type Hop = { city: string; country: string; lat: number; lng: number; action: string | null; note: string | null; read_at: string };
 export type Reply = { id: string; author_kind: "human" | "lighthouse"; city: string | null; body: string; arrives_at: string; seen: boolean };

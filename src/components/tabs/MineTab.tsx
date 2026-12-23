@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { api, timeAgo, type MyBottle, type Reply } from "@/lib/client";
+import { api, errorText, timeAgo, type MyBottle, type Reply } from "@/lib/client";
 import { copy } from "@/lib/copy";
 import { usePolling, useWebGL } from "@/lib/hooks";
 import { LazyGlobe, type GlobeArc, type GlobePoint } from "../globe/LazyGlobe";
-import { ConfirmInline } from "../ui";
+import { ConfirmInline, Notice } from "../ui";
 
 type MeData = { bottles: MyBottle[]; unseenReplies: number };
 
@@ -13,10 +13,12 @@ export function MineTab({ onSeen }: { onSeen: () => void }) {
   const [bottles, setBottles] = useState<MyBottle[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const gl = useWebGL();
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api<MeData>("/api/me")
       .then((d) => {
+        setError(null);
         setBottles(d.bottles);
         setOpen((cur) => cur ?? d.bottles[0]?.id ?? null);
         if (d.unseenReplies > 0) {
@@ -25,17 +27,18 @@ export function MineTab({ onSeen }: { onSeen: () => void }) {
             .catch(() => {});
         }
       })
-      .catch(() => setBottles([]));
+      .catch((e) => setError(errorText(e)));
   }, [onSeen]);
 
   usePolling(load, 30_000);
 
+  if (error) return <Notice>{error}</Notice>;
   if (!bottles) return <p className="py-16 text-center text-sm text-foam/50">{copy.mine.loading}</p>;
   if (bottles.length === 0)
     return (
       <section className="py-16 text-center">
         <div className="bob inline-block text-5xl" aria-hidden>
-          🍾
+          <span className="glass block h-[1em] w-[1em]" />
         </div>
         <p className="mt-4 font-letter text-lg">{copy.mine.none}</p>
       </section>
@@ -146,7 +149,7 @@ function BottleCard({
           {readers === 0 && (
             <div className="flex items-center gap-3 py-2 text-sm text-foam/55">
               <span className="bob inline-block text-2xl" aria-hidden>
-                🍾
+                <span className="glass block h-[1em] w-[1em]" />
               </span>
               {statusText(b)}
             </div>
@@ -180,11 +183,16 @@ function BottleCard({
 
 function ReplyCard({ r, delay, onChanged }: { r: Reply; delay: number; onChanged: () => void }) {
   const [confirm, setConfirm] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const keeper = r.author_kind === "lighthouse";
 
   async function report() {
-    await api("/api/reports", { method: "POST", body: { targetType: "reply", targetId: r.id } }).catch(() => {});
-    onChanged();
+    try {
+      await api("/api/reports", { method: "POST", body: { targetType: "reply", targetId: r.id } });
+      onChanged();
+    } catch (e) {
+      setError(errorText(e));
+    }
   }
 
   return (
@@ -199,6 +207,7 @@ function ReplyCard({ r, delay, onChanged }: { r: Reply; delay: number; onChanged
       <p className="whitespace-pre-wrap leading-7">{r.body}</p>
       {!keeper && (
         <div className="mt-2 [&_button]:!text-ink/50">
+          <Notice>{error}</Notice>
           <ConfirmInline
             open={confirm}
             setOpen={setConfirm}

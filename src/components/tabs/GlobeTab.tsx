@@ -9,12 +9,13 @@ import { Button } from "../ui";
 
 type SeaData = { drifting: number; arcs: Arc[] };
 
-export function SeaTab({ onWrite, onBeach }: { onWrite: () => void; onBeach: () => void }) {
+export function GlobeTab({ onWrite, onSail }: { onWrite: () => void; onSail: () => void }) {
   const [data, setData] = useState<SeaData | null>(null);
+  const [offline, setOffline] = useState(false);
   const gl = useWebGL();
 
   usePolling(() => {
-    api<SeaData>("/api/globe").then(setData).catch(() => {});
+    api<SeaData>("/api/globe").then((data) => { setData(data); setOffline(false); }).catch(() => setOffline(true));
   }, 30_000);
 
   const arcs: GlobeArc[] = useMemo(
@@ -32,18 +33,14 @@ export function SeaTab({ onWrite, onBeach }: { onWrite: () => void; onBeach: () 
 
   return (
     <section>
-      <h1 className="font-letter text-[26px] leading-snug sm:text-3xl">
-        {copy.sea.title[0]}
-        <br />
-        <span className="text-lamp">{copy.sea.title[1]}</span>
-      </h1>
+      <h2 className="panel-title">Across the globe</h2>
       <p className="mt-3 max-w-md text-sm leading-relaxed text-foam/65">{copy.sea.lead}</p>
 
       <div className="relative mt-2">
         {gl ? (
           <LazyGlobe arcs={arcs} />
         ) : (
-          <ul className="my-6 space-y-1 text-sm text-foam/70">
+          <ul className="my-6 space-y-1 pb-8 text-sm text-foam/70">
             {(data?.arcs ?? []).slice(0, 12).map((a, i) => (
               <li key={i}>
                 {a.from_city} → {a.to_city}
@@ -52,15 +49,14 @@ export function SeaTab({ onWrite, onBeach }: { onWrite: () => void; onBeach: () 
           </ul>
         )}
         <div className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-sm text-foam/70">
-          <b className="text-lamp tabular-nums">{count}</b>
-          {rest}
+          {offline ? "Live routes are unavailable." : <><b className="text-lamp tabular-nums">{count}</b>{rest}</>}
           {gl && <div className="mt-1 text-[11px] text-foam/35">{copy.sea.dragHint}</div>}
         </div>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Button onClick={onWrite}>{copy.sea.write}</Button>
-        <Button variant="ghost" onClick={onBeach}>
+        <Button variant="ghost" onClick={onSail}>
           {copy.sea.beach}
         </Button>
       </div>

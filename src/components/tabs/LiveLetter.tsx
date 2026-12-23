@@ -1,77 +1,40 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { api, errorText, timeAgo, type FoundBottle } from "@/lib/client";
+import { useEffect, useRef, useState } from "react";
+import { api, errorText, timeAgo, type FoundBottle, type Pickup } from "@/lib/client";
 import { copy } from "@/lib/copy";
 import { Button, CharCount, ConfirmInline, Notice } from "../ui";
 
-type Pickup = { bottle: FoundBottle | null; pickupsLeft: number };
-type Phase = "idle" | "looking" | "empty" | "done";
-
-export function BeachTab({ cityName }: { cityName: string }) {
-  const [bottle, setBottle] = useState<FoundBottle | null>(null);
-  const [left, setLeft] = useState<number | null>(null);
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [doneMsg, setDoneMsg] = useState("");
+export function LiveLetter({ held, onChange }: {
+  held: FoundBottle | null;
+  onChange: () => void;
+}) {
+  const [initial] = useState(held);
+  const request = useRef<Promise<Pickup> | null>(null);
+  const [bottle, setBottle] = useState(initial);
+  const [message, setMessage] = useState(copy.beach.looking);
   const [error, setError] = useState<string | null>(null);
 
-  // Resume a bottle already in hand.
   useEffect(() => {
-    api<Pickup>("/api/pickup")
+    if (initial) return;
+    let ignore = false;
+    request.current ??= api<Pickup>("/api/pickup", { method: "POST" });
+    request.current
       .then((d) => {
+        if (ignore) return;
         setBottle(d.bottle);
-        setLeft(d.pickupsLeft);
+        if (!d.bottle) setMessage(copy.beach.empty);
       })
-      .catch(() => {});
-  }, []);
+      .catch((e) => { if (!ignore) setError(errorText(e)); });
+    return () => { ignore = true; };
+  }, [initial]);
 
-  async function pickUp() {
-    setPhase("looking");
-    setError(null);
-    try {
-      const [d] = await Promise.all([
-        api<Pickup>("/api/pickup", { method: "POST" }),
-        new Promise((r) => setTimeout(r, 1400)), // let the waves roll in
-      ]);
-      setLeft(d.pickupsLeft);
-      setBottle(d.bottle);
-      setPhase(d.bottle ? "idle" : "empty");
-    } catch (e) {
-      setError(errorText(e));
-      setPhase("idle");
-    }
-  }
-
-  function finish(msg: string) {
+  if (bottle) return <FoundLetter bottle={bottle} onFinish={(msg) => {
     setBottle(null);
-    setDoneMsg(msg);
-    setPhase("done");
-  }
-
-  if (bottle) return <FoundLetter bottle={bottle} onFinish={finish} />;
-
-  const title =
-    phase === "looking" ? copy.beach.looking : phase === "empty" ? copy.beach.empty : phase === "done" ? doneMsg : copy.beach.idle(cityName);
-
-  return (
-    <section className="py-10 text-center">
-      <div className={`text-6xl transition-transform duration-500 ${phase === "looking" ? "bob scale-110" : ""}`} aria-hidden>
-        {phase === "looking" ? "🍾" : "🐚"}
-      </div>
-      <h2 key={title} className="enter mx-auto mt-6 max-w-sm font-letter text-xl">
-        {title}
-      </h2>
-      <p className="mt-2 text-sm text-foam/60">{phase === "empty" ? copy.beach.emptyHint : copy.beach.farFirst}</p>
-      <div className="mx-auto max-w-sm">
-        <Notice>{error}</Notice>
-      </div>
-      <Button className="mt-8 px-10" loading={phase === "looking"} disabled={left === 0} onClick={pickUp}>
-        {copy.beach.pickUp}
-      </Button>
-      {left !== null && <p className="mt-3 text-xs text-foam/50">{copy.beach.left(left)}</p>}
-      <div className="waves mt-12 h-10 opacity-70" />
-    </section>
-  );
+    setMessage(msg);
+    onChange();
+  }} />;
+  return error ? <Notice>{error}</Notice> : <p role="status" className="py-8 text-center font-letter text-xl">{message}</p>;
 }
 
 function FoundLetter({ bottle, onFinish }: { bottle: FoundBottle; onFinish: (msg: string) => void }) {
@@ -83,7 +46,7 @@ function FoundLetter({ bottle, onFinish }: { bottle: FoundBottle; onFinish: (msg
   const max = mode === "reply" ? 500 : 100;
 
   async function act() {
-    if (mode === "read") return;
+    if (busy || mode === "read" || (mode === "reply" && !text.trim())) return;
     setBusy(true);
     setError(null);
     try {
@@ -100,13 +63,21 @@ function FoundLetter({ bottle, onFinish }: { bottle: FoundBottle; onFinish: (msg
   }
 
   async function report() {
-    await api("/api/reports", { method: "POST", body: { targetType: "bottle", targetId: bottle.id } }).catch(() => {});
-    onFinish(copy.beach.reported);
+    if (busy) return;
+    setBusy(true);
+    try {
+      await api("/api/reports", { method: "POST", body: { targetType: "bottle", targetId: bottle.id } });
+      onFinish(copy.beach.reported);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <section>
-      <p className="enter mb-3 text-sm text-foam/60">
+      <p className="enter mb-3 pr-9 text-sm text-foam/60">
         {copy.beach.meta(bottle.origin_city, timeAgo(bottle.created_at), bottle.hop_count)}
       </p>
       <article className="paper unfold rounded-2xl p-6">
@@ -148,7 +119,7 @@ function FoundLetter({ bottle, onFinish }: { bottle: FoundBottle; onFinish: (msg
             </div>
           </div>
           <div className="mt-3 grid grid-cols-[1fr_2fr] gap-3">
-            <Button size="md" variant="ghost" onClick={() => setMode("read")}>
+            <Button size="md" variant="ghost" disabled={busy} onClick={() => { setText(""); setMode("read"); }}>
               {copy.beach.back}
             </Button>
             <Button size="md" loading={busy} disabled={mode === "reply" && !text.trim()} onClick={act}>

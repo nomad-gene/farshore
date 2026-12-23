@@ -1,110 +1,133 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CITIES, resolveCity } from "@/lib/cities";
-import { api, sailorTz, setSailorTz } from "@/lib/client";
+import { api, sailorTz, setSailorTz, type Pickup } from "@/lib/client";
 import { copy } from "@/lib/copy";
 import { useHydrated, usePolling } from "@/lib/hooks";
-import { BeachTab } from "./tabs/BeachTab";
+import { deck, postcards, readStamps, type Postcard } from "@/lib/voyage";
+import { LiveLetter } from "./tabs/LiveLetter";
 import { MineTab } from "./tabs/MineTab";
-import { SeaTab } from "./tabs/SeaTab";
+import { GlobeTab } from "./tabs/GlobeTab";
 import { WriteTab } from "./tabs/WriteTab";
+import { Challenge, Passport } from "./voyage/Postcards";
+import { Ocean } from "./voyage/Ocean";
+import { DockIcon, Icon } from "./voyage/PixelArt";
+import { Sound } from "./voyage/Sound";
+import "./voyage/voyage.css";
 
-type Tab = "sea" | "write" | "beach" | "mine";
-
-const TABS: { key: Tab; icon: string }[] = [
-  { key: "sea", icon: "🌊" },
-  { key: "write", icon: "✉️" },
-  { key: "beach", icon: "🐚" },
-  { key: "mine", icon: "🍾" },
-];
+const tabs = ["sail", "write", "globe", "mine"] as const;
+type Panel = Exclude<typeof tabs[number], "sail"> | "help" | "passport" | "live" | Postcard;
+const stampKey = "farshore.stamps";
 
 export default function SeaApp() {
   const hydrated = useHydrated();
-  const [tab, setTab] = useState<Tab>("sea");
   const [tzOverride, setTz] = useState<string | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [pickup, setPickup] = useState<Pickup | null>(null);
+  const [offline, setOffline] = useState(false);
   const [unseen, setUnseen] = useState(0);
-  const tz = tzOverride ?? (hydrated ? sailorTz() : null);
-
-  usePolling(
-    () => {
-      api<{ unseenReplies: number }>("/api/me")
-        .then((d) => setUnseen(d.unseenReplies))
-        .catch(() => {});
-    },
-    30_000,
-    Boolean(tz),
-  );
+  const [earned, setEarned] = useState<string[] | null>(null);
+  const stamps = earned ?? (hydrated ? readStamps(localStorage.getItem(stampKey)) : []);
+  const sailButton = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const city = resolveCity(tzOverride ?? (hydrated ? sailorTz() : null));
   const clearUnseen = useCallback(() => setUnseen(0), []);
+  const showMine = useCallback(() => setPanel("mine"), []);
+  const close = () => setPanel(null);
 
-  if (!tz) return null;
-  const city = resolveCity(tz);
-  const activeIndex = TABS.findIndex((t) => t.key === tab);
+  const refresh = useCallback(() => {
+    api<Pickup>("/api/pickup").then((result) => {
+      setPickup(result);
+      setOffline(false);
+    }).catch(() => setOffline(true));
+  }, []);
+  usePolling(refresh, 20_000, hydrated && !panel);
+  usePolling(() => {
+    api<{ unseenReplies: number }>("/api/me")
+      .then((d) => setUnseen(d.unseenReplies))
+      .catch(() => {});
+  }, 30_000, hydrated && panel !== "mine");
+
+  useEffect(() => {
+    const el = dialog.current!;
+    if (panel) {
+      el.showModal();
+      el.scrollTop = 0;
+    } else el.close();
+  }, [panel]);
+
+  const live = pickup?.bottle ? "Resume" : pickup?.available ? "Live mail" : null;
+  const name = typeof panel === "object" && panel ? "challenge" : panel;
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 pb-28">
-      <header className="flex items-center justify-between gap-3 py-5">
-        <button onClick={() => setTab("sea")} className="group text-left">
-          <div className="font-letter text-xl font-bold tracking-tight transition-colors group-hover:text-lamp">{copy.brand}</div>
-          <div className="text-xs text-foam/50">{copy.tagline}</div>
-        </button>
-        <label className="flex min-w-0 items-center gap-2 text-xs text-foam/60">
-          <span className="hidden sm:inline">{copy.myShore}</span>
+    <div className="voyage">
+      <header className="hud-row">
+        <label className="hud location">
+          <Icon name="pin" />
+          <span>{city.en}</span>
+          <span className="chevron" aria-hidden />
           <select
             aria-label={copy.myShore}
             value={city.tz}
             onChange={(e) => {
               setSailorTz(e.target.value);
               setTz(e.target.value);
+              refresh();
             }}
-            className="max-w-44 truncate rounded-full border border-foam/15 bg-sea-800 px-3 py-1.5 text-foam transition hover:border-foam/40"
           >
-            {CITIES.map((c) => (
-              <option key={c.tz} value={c.tz}>
-                {c.en}, {c.countryEn}
-              </option>
-            ))}
+            {CITIES.map((c) => <option key={c.tz} value={c.tz}>{c.en}, {c.countryEn}</option>)}
           </select>
         </label>
+        <button className="hud counter" aria-label={`Passport, ${stamps.length} of ${postcards.length} stamps`} onClick={() => setPanel("passport")}>
+          <Icon name="passport"/>{stamps.length} / {postcards.length}
+        </button>
+        <Sound />
+        <button className="hud" aria-label="How to play" onClick={() => setPanel("help")}><Icon name="help" /></button>
       </header>
-
-      <main key={tab} className="enter min-w-0 flex-1">
-        {tab === "sea" && <SeaTab onWrite={() => setTab("write")} onBeach={() => setTab("beach")} />}
-        {tab === "write" && <WriteTab inKorea={city.tz === "Asia/Seoul"} onDone={() => setTab("mine")} />}
-        {tab === "beach" && <BeachTab cityName={city.en} />}
-        {tab === "mine" && <MineTab onSeen={clearUnseen} />}
-      </main>
-
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-foam/10 bg-sea-950/85 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="relative mx-auto grid max-w-2xl grid-cols-4">
-          <span
-            aria-hidden
-            className="absolute top-0 h-0.5 w-1/4 bg-lamp transition-transform duration-300 ease-out"
-            style={{ transform: `translateX(${activeIndex * 100}%)` }}
-          />
-          {TABS.map(({ key, icon }) => {
-            const active = tab === key;
-            return (
-              <button
-                key={key}
-                onClick={() => setTab(key)}
-                aria-current={active ? "page" : undefined}
-                className={`group relative flex flex-col items-center gap-0.5 py-3 text-xs transition-colors ${
-                  active ? "text-lamp" : "text-foam/55 hover:text-foam"
-                }`}
-              >
-                <span className={`text-lg transition-transform duration-200 group-hover:-translate-y-0.5 group-active:scale-90 ${active ? "scale-110" : ""}`} aria-hidden>
-                  {icon}
-                </span>
-                {copy.nav[key]}
-                {key === "mine" && unseen > 0 && (
-                  <span className="glow absolute right-[28%] top-2 rounded-full bg-lamp px-1.5 text-[10px] font-bold text-sea-950">{unseen}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+      <Ocean complete={stamps.length === postcards.length} sailButton={sailButton} active={!panel} live={live} onFind={(index) => {
+        setPanel((current) => current ?? deck(stamps, Boolean(live))[index]);
+      }} />
+      <nav className="dock" aria-label="Main">
+        {tabs.map((tab) => (
+          <button key={tab} aria-current={(panel ?? "sail") === tab ? "page" : undefined}
+            onClick={() => tab === "sail" ? sailButton.current?.click() : setPanel(tab)}>
+            <DockIcon name={tab} />{copy.nav[tab]}
+            {tab === "mine" && unseen > 0 && <span className="badge">{unseen}</span>}
+          </button>
+        ))}
       </nav>
+      <dialog ref={dialog} className="panel" aria-label={name ? copy.nav[name] : undefined}
+        onCancel={close} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+        <div className="panel-inner">
+          <button className="dismiss" aria-label="Close" onClick={close}><Icon name="close" /></button>
+          {panel === "globe" && <GlobeTab onWrite={() => setPanel("write")} onSail={close} />}
+          {panel === "write" && <WriteTab inKorea={city.tz === "Asia/Seoul"} onDone={showMine} />}
+          {panel === "live" && <LiveLetter held={pickup?.bottle ?? null} onChange={refresh} />}
+          {panel === "mine" && <><h2 className="panel-title">My bottles</h2><MineTab onSeen={clearUnseen} /></>}
+          {panel === "passport" && <Passport stamps={stamps} onPlay={setPanel} />}
+          {panel && typeof panel === "object" && <Challenge card={panel}
+            collected={stamps.includes(panel.city)} complete={stamps.length === postcards.length}
+            onClose={close} onWrite={() => setPanel("write")}
+            onStamp={() => {
+              const next = [...new Set([...stamps, panel.city])];
+              localStorage.setItem(stampKey, JSON.stringify(next));
+              setEarned(next);
+            }} />}
+          {panel === "help" && <>
+            <p className="kicker">Farshore</p>
+            <h2 className="panel-title">How to play</h2>
+            <div className="space-y-4 leading-relaxed text-foam/85">
+              <p>Tap the water to sail. Select a glowing bottle with a tap, a click, or the arrow keys and Enter. Sail takes you to a practice bottle.</p>
+              <p><b className="text-lamp">Practice bottles</b> carry fictional letters. Guess their cities to fill your passport. Try again as often as you like.</p>
+              <p><b className="text-lamp">Live mail</b> appears on the left when a real letter reaches you. Write back or pass it on. Only the writer sees your reply.</p>
+              <p>Use Write to send an anonymous letter from {city.en}. Follow its journey in My bottles on this browser.</p>
+              <p className="text-sm text-lamp">{offline ? "Live mail is offline. Practice bottles still work."
+                : pickup ? copy.beach.left(pickup.pickupsLeft) + " · Live mail only" : "Checking for live mail…"}</p>
+            </div>
+          </>}
+        </div>
+      </dialog>
     </div>
   );
 }

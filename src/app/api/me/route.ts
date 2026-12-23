@@ -19,9 +19,18 @@ type MyBottle = {
 // The lighthouse keeper answers bottles that met five readers, or waited long enough,
 // with no human reply. Done lazily here instead of with a scheduler.
 async function lighthousePass(senderHash: string) {
+  // Timeouts on the last shore must finish the journey even without a reply.
+  await query(
+    `update bottles set status = case when hop_count >= $2 then 'retired' else 'drifting' end,
+        retired_reason = case when hop_count >= $2 then 'sunk' end, held_by = null, held_at = null
+      where sender_hash = $1 and status = 'held'
+        and held_at <= now() - make_interval(secs => $3)`,
+    [senderHash, RULES.maxReaders, RULES.holdTimeoutSec],
+  );
   const { rows } = await query<{ id: string; body: string; lang: string }>(
     `select b.id, b.body, b.lang from bottles b
       where b.sender_hash = $1 and b.lighthouse_replied = false and b.hidden = false
+        and b.status <> 'held'
         and (b.hop_count >= $2 or b.created_at <= now() - make_interval(secs => $3))
         and not exists (select 1 from replies r where r.bottle_id = b.id and r.author_kind = 'human')
       limit 3`,

@@ -40,10 +40,11 @@ export const POST = handle(async (req) => {
     // A reporter never sees the bottle again; three reports hide it for everyone.
     if (targetType === "bottle") {
       await db.query(
-        `update bottles set status = 'drifting', held_by = null, held_at = null,
+        `update bottles set status = case when hop_count >= $4 then 'retired' else 'drifting' end,
+                retired_reason = case when hop_count >= $4 then 'sunk' end, held_by = null, held_at = null,
                 hidden = hidden or $2
           where id = $1 and held_by = $3`,
-        [targetId, rows[0].n >= RULES.reportsToHide, sailor.hash],
+        [targetId, rows[0].n >= RULES.reportsToHide, sailor.hash, RULES.maxReaders],
       );
       await db.query(`update hops set action = 'threw_back', acted_at = now() where bottle_id = $1 and reader_hash = $2 and action is null`, [targetId, sailor.hash]);
       if (rows[0].n >= RULES.reportsToHide) {

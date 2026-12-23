@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 60" shape-rendering="crispEdges">
+  <!-- rigging & pennant -->
+  <path stroke="#281d41" fill="none" d="M6 48L34 9L62 46M34 3V50" stroke-width="1.3"/>
+  <path fill="#462744" d="M33 2h3v47h-3zM19 4h7V3h7v6h-6v1h-9l3-3z"/>
+  <path fill="#ef4854" d="M20 5h7V4h6v4h-7v1h-6l2-2z"/>
+  <path fill="#ff9a56" d="M20 5h7v1h-7zM27 4h6v1h-6zM34 1h1v2h-1z"/>
+  <path fill="#b66649" d="M34 3h1v44h-1z"/>
+  <!-- sails -->
+  <path fill="#342444" d="M32 10v29H8v-6l3-6 5-6 7-6zM37 11l22 30H37z"/>
+  <path fill="#ffba79" d="M31 12v25H9v-4l3-6 5-6 7-5zM38 14l19 26H38z"/>
+  <path fill="#ffecb1" d="M31 12v22H10l1-5 6-8 7-5zM38 14l17 24H38z"/>
+  <path fill="#fff9dd" d="M29 14l-4 7-3 8-1 4H10l1-4 6-8 7-5zM39 17l12 19H40z"/>
+  <path fill="#f79461" d="M26 16h2l-8 9H14l3-4zM11 31h11v2H10zM41 19l4 5v3l-5-6z"/>
+  <path fill="#ffe9a0" d="M11 27h7v1h-7zM9 35h20v1H9zM38 38h16v1H38z"/>
+  <path fill="#342444" d="M6 38h27v2H6zM36 41h25v1H36zM4 44h15v2h41v-2h6v4h-2v3h-3v3h-4v2H13v-2H9v-3H6v-3H4z"/>
+  <path fill="#bd5a38" d="M6 46h11v2h44v-2h3v2h-2v2h-3v3H12v-2H8v-3H6z"/>
+  <path fill="#ffb94e" d="M6 46h11v2H6zM16 47h45v2H16zM60 46h4v2h-4z"/>
+  <path fill="#743049" d="M10 50h50v1H10zM13 53h45v2H13z"/>
+  <path fill="#ff9659" d="M13 52h10v1H13zM25 52h24v1H25zM50 52h7v1h-7z"/>
+  <path fill="#372244" d="M43 45h9v9h-9zM18 49h4v4h-4zM28 49h4v4h-4z"/>
+  <path fill="#fff3cc" d="M44 46h7v7h-7zM19 50h2v2h-2zM29 50h2v2h-2z"/>
+  <path fill="#ef4a48" d="M46 46h3v7h-3zM44 48h7v3h-7z"/>
+  <path fill="#422446" d="M46 48h3v3h-3z"/>
+  <!-- cabin with a warm lamp -->
+  <path fill="#352144" d="M12 39h14v8H12zM9 40h20v2H9zM8 36h3v8H8z"/>
+  <path fill="#c86442" d="M13 42h12v4H13z"/>
+  <path fill="#ffdf78" d="M14 42h4v3h-4zM20 42h4v3h-4zM9 37h1v3H9z"/>
+  <path fill="#fff9bd" d="M14 42h2v2h-2zM20 42h2v2h-2z"/>
+  <path fill="#9be3ee" d="M2 53h5v1H2zM6 54h6v2H6zM12 55h10v2H12zM21 56h31v1H21zM50 55h10v2H50zM59 54h6v1h-6zM63 52h4v1h-4z"/>
+  <path fill="#fff8da" d="M1 51h2v1H1zM4 54h4v1H4zM10 55h6v1h-6zM52 55h6v1h-6zM58 54h5v1h-5zM65 50h2v1h-2z"/>
+  <path fill="#848bdd" d="M5 57h6v1H5zM18 58h15v1H18zM42 58h12v1H42zM61 56h6v1h-6z"/>
+</svg>
